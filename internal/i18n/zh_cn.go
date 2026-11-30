@@ -201,6 +201,7 @@ var zhCN = map[string]string{
 	"No lyrics. Enjoy the music.":         "纯音乐，请欣赏",
 	"No music found":                      "没有找到音乐",
 	"No readable music folder was found.": "没有找到可以直接读取的音乐文件夹。",
+	"No songs were found. Put your music in Download, Music or a folder of it, then scan again.": "没扫到歌：把音乐放到 Download、Music 或其中任意子文件夹里，再点一次扫描。",
 	"No stations yet":                     "暂无电台",
 	"Not Playing":                         "未在播放",
 	"Notch Player":                        "刘海播放器",
@@ -408,3 +409,4 @@ var zhCN = map[string]string{
 	"just now":                                                      "刚刚",
 	"yesterday":                                                     "昨天",
 }
+

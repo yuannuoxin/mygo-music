@@ -3,18 +3,13 @@ package app
 import (
 	"path/filepath"
 
-	"github.com/egoist/mygo"
-
 	"mygo-music/internal/player"
 )
 
 // newSongCache returns the cache of songs played, in the app's cache
 // directory, or nil without one.
 func newSongCache(mb int) *player.Cache {
-	dir, err := mygo.App.Path(mygo.PathCache)
-	if err != nil {
-		return nil
-	}
+	dir := storeDir("cache")
 	return player.NewCache(filepath.Join(dir, "songs"), int64(mb)<<20)
 }
 
@@ -68,3 +63,5 @@ func (a *app) cacheUsage() string {
 		return Tf("%d MB used", n>>20)
 	}
 }
+
+

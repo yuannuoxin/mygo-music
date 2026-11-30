@@ -313,7 +313,7 @@ func (a *app) setPluginEnabled(lib *library, on bool) {
 }
 
 // pluginsDir is where plugins are dropped in.
-func pluginsDir() string { return userDataDir("plugins") }
+func pluginsDir() string { return storeDir("plugins") }
 
 // sourceByID finds the source a track says it's of, for the player.
 func (a *app) sourceByID(id string) music.Source {
@@ -462,3 +462,4 @@ func Run() error {
 	})
 	return mygo.App.Run()
 }
+

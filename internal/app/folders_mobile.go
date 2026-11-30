@@ -17,6 +17,12 @@ import (
 // (MANAGE_EXTERNAL_STORAGE, which mygo.config.ts declares), the public
 // folders of the phone read as a desktop's do.
 func mobileMusicFolders() ([]string, error) {
+	vols := storageVolumes()
+	if len(vols) == 0 {
+		// Nothing to read is a phone's answer to every folder while the
+		// switch is off, which only the listener can flip.
+		return nil, errNoStorageAccess
+	}
 	names := []string{
 		"Music", "Download", "Documents", "Podcasts", "Recordings",
 		filepath.Join("netease", "cloudmusic", "Music"),
@@ -28,7 +34,7 @@ func mobileMusicFolders() ([]string, error) {
 	}
 	seen := map[string]bool{}
 	var dirs []string
-	for _, root := range storageVolumes() {
+	for _, root := range vols {
 		for _, name := range names {
 			dir := filepath.Join(root, name)
 			if seen[dir] {
@@ -102,3 +108,8 @@ func readableDir(dir string) error {
 	}
 	return nil
 }
+
+// errNoStorageAccess is what a phone says while all-files access is off:
+// every public folder of it stays shut.
+var errNoStorageAccess = errors.New("no all-files access")
+

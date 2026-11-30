@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
@@ -198,7 +199,11 @@ func (a *app) addPickDir() {
 func (a *app) scanPhoneFolders() {
 	dirs, err := mobileMusicFolders()
 	if err != nil {
-		a.folderAlert = T("No readable music folder was found.") + " " + T("Android only lets this app read these folders once you allow “All files access” for it in Settings. Add a music folder again after that.")
+		if errors.Is(err, errNoStorageAccess) {
+			a.folderAlert = T("Android only lets this app read these folders once you allow “All files access” for it in Settings. Add a music folder again after that.")
+		} else {
+			a.folderAlert = T("No songs were found. Put your music in Download, Music or a folder of it, then scan again.")
+		}
 		a.folderAlertOpen = true
 		return
 	}
@@ -302,3 +307,5 @@ func (a *app) folderPickerDialog(c *ui.Context) {
 		})
 	})
 }
+
+

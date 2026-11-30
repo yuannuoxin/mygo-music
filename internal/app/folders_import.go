@@ -11,7 +11,7 @@ import (
 
 // importedMusicDir is where songs a phone's picker handed over are kept: the
 // app's own storage, which it always reads.
-func importedMusicDir() string { return userDataDir("music") }
+func importedMusicDir() string { return storeDir("music") }
 
 // importMusicFiles asks the system for songs, which a phone's picker hands
 // over as copies, and keeps them in the app's storage, which is what a phone
@@ -102,3 +102,4 @@ func uniqueName(dir, name string) string {
 	}
 	return stem + " 1000" + ext
 }
+
