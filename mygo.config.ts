@@ -23,4 +23,19 @@ export default ({ command }: { command: string }) => ({
     categories: ["AudioVideo", "Audio", "Player"],
     webview: false,
   },
+  android: {
+    minSdk: 26,
+    // 读本地音乐库要的权限；INTERNET 与通知权限由 mygo 自动加。
+    // READ_MEDIA_AUDIO 是 Android 13+ 的，旧系统仍靠 READ_EXTERNAL_STORAGE。
+    permissions: [
+      "READ_MEDIA_AUDIO",
+      "READ_EXTERNAL_STORAGE",
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "WAKE_LOCK",
+    ],
+    // 发布版签名：keystore 与口令由 CI 的 MYGO_ANDROID_KEYSTORE_PASSWORD /
+    // MYGO_ANDROID_KEY_PASSWORD 提供；没有就不给，构建自动退回 debug 签名。
+    splash: "#102030",
+  },
 });

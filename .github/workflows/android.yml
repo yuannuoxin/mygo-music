@@ -1,0 +1,86 @@
+name: Android
+
+# 手动触发，或者往 android 分支推代码时自动跑。
+# 产物是未签名的 debug 版 APK/AAB（装了能跑），要上架才需要上传密钥。
+on:
+  push:
+    branches: [android]
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: "只编一个 ABI（arm64 / arm / amd64），留空编全部"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # mygo.config.ts 是代码，由 Bun 求值，构建前必须有 bun。
+      - uses: oven-sh/setup-bun@v2
+
+      # go.mod 要求 go 1.27.3+；Android 走 cgo，用 NDK 自己的 clang。
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK, build-tools and NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "SDK=$ANDROID_SDK_ROOT  NDK=$ANDROID_NDK_HOME"
+          java -version
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('go.sum', 'go.mod') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Show toolchain versions
+        run: |
+          go version
+          bun --version
+          go tool mygo --help || true
+
+      - name: Build APK and AAB
+        run: |
+          go tool mygo build -platform android${{ inputs.abi }}
+
+      - name: List output
+        run: |
+          ls -la dist/android/ || true
+          find dist -maxdepth 3 -type f | sort || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mygo-music-android
+          path: |
+            dist/android/*.apk
+            dist/android/*.aab
+          if-no-files-found: error
+          retention-days: 14
