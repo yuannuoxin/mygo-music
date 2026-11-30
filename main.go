@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"mygo-music/internal/app"
+	_ "mygo-music/internal/openwith"
 )
 
 func main() {

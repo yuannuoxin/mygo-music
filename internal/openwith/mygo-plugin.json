@@ -1,0 +1,12 @@
+{
+  "mobile": {
+    "id": "openwith",
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "OpenWithPlugin",
+      "application": [
+        "<activity android:name=\"dev.mygo.MyGoActivity\" xmlns:tools=\"http://schemas.android.com/tools\" tools:node=\"merge\"><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><category android:name=\"android.intent.category.OPENABLE\" /><data android:mimeType=\"audio/*\" /></intent-filter></activity>"
+      ]
+    }
+  }
+}

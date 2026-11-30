@@ -150,6 +150,12 @@ func (a *app) installFromRepo() {
 // Plugins page with its repository in the field, and downloads it to ask
 // about it, unless another is downloading, when Install takes it after.
 func (a *app) openLink(raw string) {
+	// A song opened from the system: the app is one that opens a song, and
+	// the system hands it the song, not a link of its own.
+	if path, ok := songPath(raw); ok {
+		a.openSong(path)
+		return
+	}
 	u, err := url.Parse(raw)
 	if err != nil || !strings.EqualFold(u.Scheme, linkScheme) {
 		return
