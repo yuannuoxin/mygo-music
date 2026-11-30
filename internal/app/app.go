@@ -104,6 +104,7 @@ type app struct {
 	toast           string       // a message to show once
 	folderAlert     string       // why a phone found no music folder, an alert until read
 	folderAlertOpen bool
+	picking         folderPick                   // the folder asked for on a phone
 	dailySpin       spinState                    // the record on the feature card
 	dailyBars       barState                     // the bars on its play button
 	settingText     map[string]*string           // the settings of sources, as being typed

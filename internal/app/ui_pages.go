@@ -118,13 +118,9 @@ func (a *app) folderAlertDialog(c *ui.Context) {
 // what the system lets the app read at all comes first.
 var pickFolders = func(a *app, got func([]string)) {
 	if runtime.GOOS == "android" {
-		dirs, err := mobileMusicFolders()
-		if err != nil {
-			a.folderAlert = T("Android only lets this app read these folders once you allow “All files access” for it in Settings. Add a music folder again after that.") + " " + T("No readable music folder was found.")
-			a.folderAlertOpen = true
-			return
-		}
-		got(dirs)
+		// The system's picker copies what it picks into the app's storage and
+		// cannot give a folder at all, so the app asks which folder itself.
+		a.openFolderPicker(got)
 		return
 	}
 	go func() {

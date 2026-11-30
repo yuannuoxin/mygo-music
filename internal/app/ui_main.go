@@ -95,6 +95,7 @@ func (a *app) view(c *ui.Context) {
 	a.playlistNameDialog(c)
 	a.deletePlaylistDialog(c)
 	a.folderAlertDialog(c)
+	a.folderPickerDialog(c)
 	if a.toast != "" {
 		c.Toast(a.toast)
 		a.toast = ""

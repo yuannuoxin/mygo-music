@@ -5,7 +5,7 @@ export default ({ command }: { command: string }) => ({
   name: "MyGo Music",
   identifier: "dev.egoist.music",
   slug: "mygo-music",
-  version: "0.1.27",
+  version: "0.1.28",
   out: "build",
   urlSchemes: [command === "dev" ? "mygo-music-dev" : "mygo-music"],
   updates: {
@@ -38,9 +38,14 @@ export default ({ command }: { command: string }) => ({
       "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
       "WAKE_LOCK",
     ],
-    // 发布版签名：keystore 与口令由 CI 的 MYGO_ANDROID_KEYSTORE_PASSWORD /
-    // MYGO_ANDROID_KEY_PASSWORD 提供；没有就不给，构建自动退回 debug 签名。
+    // 发布版签名：同一把 keystore 每次都签，升级安装才不会报“签名不一致”。
+    // 口令由 CI 的 MYGO_ANDROID_KEYSTORE_PASSWORD / MYGO_ANDROID_KEY_PASSWORD 提供；
+    // 本地没有这两个环境变量时构建退回 debug 签名（debug key 每次 CI 都是新的，
+    // 所以本地/CI 的包不能互相覆盖安装）。
+    keystore: "certs/android-upload.jks",
+    keyAlias: "mygo",
     splash: "#102030",
   },
 });
+
 
