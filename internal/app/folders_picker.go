@@ -195,24 +195,32 @@ func (a *app) addPickDir() {
 	}
 }
 
-// scanPhoneFolders adds the folders of music the app finds by itself.
+// scanPhoneFolders adds the folders of music, or the songs, the app finds by
+// itself. A phone answers the scan on its own time, the permission dialog
+// first, so it runs off the UI thread, and the picker says so.
 func (a *app) scanPhoneFolders() {
-	dirs, err := mobileMusicFolders()
-	if err != nil {
-		if errors.Is(err, errNoStorageAccess) {
-			a.folderAlert = T("Android only lets this app read these folders once you allow “All files access” for it in Settings. Add a music folder again after that.")
-		} else {
-			a.folderAlert = T("No songs were found. Put your music in Download, Music or a folder of it, then scan again.")
-		}
-		a.folderAlertOpen = true
-		return
-	}
 	d := &a.picking
-	got := d.got
-	d.open, d.got = false, nil
-	if got != nil {
-		got(dirs)
-	}
+	d.busy, d.note = true, T("Scanning the phone's music…")
+	go func() {
+		dirs, err := a.mobileScan()
+		a.post(func() {
+			d.busy, d.note = false, ""
+			if err != nil {
+				if errors.Is(err, errNoStorageAccess) {
+					a.folderAlert = T("Android only lets this app read your music once you allow “Music and audio”, which the scan asks for, or “All files access” for it in Settings.")
+				} else {
+					a.folderAlert = T("No songs were found. Put your music in Download, Music or a folder of it, then scan again.")
+				}
+				a.folderAlertOpen = true
+				return
+			}
+			got := d.got
+			d.open, d.got = false, nil
+			if got != nil {
+				got(dirs)
+			}
+		})
+	}()
 }
 
 // folderPickerDialog is the picker: the volumes, the folders inside the one
@@ -241,9 +249,10 @@ func (a *app) folderPickerDialog(c *ui.Context) {
 				ui.Text(c, d.note).FontSize(12.5).TextColor(p.muted).LineHeight(1.4).Margin(0, 2, 6, 2)
 			}
 			if len(d.dirs) == 0 && !d.busy && d.path == "" {
-				// Nothing to browse: the phone keeps its folders shut until
-				// all-files access, which is a switch only the user can flip.
-				ui.Text(c, T("A phone keeps its folders shut until you allow “All files access” for this app in the system settings: Settings › Apps › MyGo Music › Permissions › All files access. Adding songs one by one needs no access at all.")).
+				// Nothing to browse: browsing folders takes all-files access,
+				// which is a switch only the listener can flip, while Scan for
+				// Music reads the songs the phone's library lists.
+				ui.Text(c, T("Scan for Music asks the phone to list its songs, which takes one dialog. Browsing folders takes “All files access” in Settings › Apps › MyGo Music › Permissions.")).
 					FontSize(12.5).TextColor(p.muted).LineHeight(1.5).Margin(0, 4, 4, 4)
 			}
 			for _, e := range d.dirs {

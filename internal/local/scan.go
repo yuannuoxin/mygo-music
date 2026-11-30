@@ -214,6 +214,15 @@ func walk(ctx context.Context, folders []string) []found {
 	ranks := map[string]int{}
 	for _, root := range folders {
 		start := root
+		// A root may be one song: a phone's library gives songs, never the
+		// folders that hold them.
+		if info, err := os.Stat(start); err == nil && info.Mode().IsRegular() {
+			if audioPath(start) && info.Size() > 0 && !seen[start] {
+				seen[start] = true
+				files = append(files, found{path: start, size: info.Size(), mod: info.ModTime().UnixNano()})
+			}
+			continue
+		}
 		if !strings.HasSuffix(start, string(filepath.Separator)) {
 			start += string(filepath.Separator) // WalkDir follows it, if it's a link
 		}
@@ -242,9 +251,7 @@ func walk(ctx context.Context, folders []string) []found {
 				}
 				return nil
 			}
-			switch strings.ToLower(filepath.Ext(name)) {
-			case ".mp3", ".flac", ".ogg", ".wav", ".m4a", ".aac":
-			default:
+			if !audioPath(name) {
 				return nil
 			}
 			if seen[path] {
@@ -263,6 +270,15 @@ func walk(ctx context.Context, folders []string) []found {
 		files[i].sidecar = sidecars[filepath.Dir(files[i].path)]
 	}
 	return files
+}
+
+// audioPath reports whether path names a file the library plays.
+func audioPath(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".mp3", ".flac", ".ogg", ".wav", ".m4a", ".aac":
+		return true
+	}
+	return false
 }
 
 // sidecarRank says how much a file's name makes it a folder's cover, lowest
@@ -623,3 +639,4 @@ func fileType(f io.ReaderAt, path string) string {
 	}
 	return "mp3"
 }
+

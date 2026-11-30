@@ -209,6 +209,9 @@ var zhCN = map[string]string{
 	"Open Settings": "打开系统设置",
 	"That song can't be opened.": "这个音频打不开。",
 	"Added %s to the library": "已把「%s」加入曲库。",
+"Android only lets this app read your music once you allow “Music and audio”, which the scan asks for, or “All files access” for it in Settings.": "手机要先允许「音乐和音频」才让应用读你的歌，第一次点扫描会弹这个框；想按文件夹浏览则还要在设置里开「所有文件访问权限」。",
+"Scanning the phone's music…": "正在读取手机里的音乐…",
+	"Scan for Music asks the phone to list its songs, which takes one dialog. Browsing folders takes “All files access” in Settings › Apps › MyGo Music › Permissions.": "「扫描音乐」会让手机列出全部歌曲，只需点一次弹窗允许；按文件夹浏览则要去 设置 › 应用 › MyGo Music › 权限 里打开「所有文件访问权限」。",
 	"No songs were found. Put your music in Download, Music or a folder of it, then scan again.": "没扫到歌：把音乐放到 Download、Music 或其中任意子文件夹里，再点一次扫描。",
 	"No stations yet":                     "暂无电台",
 	"Not Playing":                         "未在播放",
@@ -417,6 +420,8 @@ var zhCN = map[string]string{
 	"just now":                                                      "刚刚",
 	"yesterday":                                                     "昨天",
 }
+
+
 
 
 

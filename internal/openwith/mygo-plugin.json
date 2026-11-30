@@ -5,7 +5,8 @@
       "sources": ["android/*.kt"],
       "class": "OpenWithPlugin",
       "application": [
-        "<activity android:name=\"dev.mygo.OpenAudioActivity\" android:exported=\"true\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\"><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><category android:name=\"android.intent.category.OPENABLE\" /><data android:mimeType=\"audio/*\" /></intent-filter></activity>"
+        "<activity android:name=\"dev.mygo.OpenAudioActivity\" android:exported=\"true\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\"><intent-filter><action android:name=\"android.intent.action.VIEW\" /><category android:name=\"android.intent.category.DEFAULT\" /><category android:name=\"android.intent.category.OPENABLE\" /><data android:mimeType=\"audio/*\" /></intent-filter></activity>",
+        "<activity android:name=\"dev.mygo.AudioPermissionActivity\" android:exported=\"false\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" />"
       ]
     }
   }
