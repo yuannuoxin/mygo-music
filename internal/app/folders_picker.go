@@ -235,6 +235,12 @@ func (a *app) folderPickerDialog(c *ui.Context) {
 			if d.note != "" {
 				ui.Text(c, d.note).FontSize(12.5).TextColor(p.muted).LineHeight(1.4).Margin(0, 2, 6, 2)
 			}
+			if len(d.dirs) == 0 && !d.busy && d.path == "" {
+				// Nothing to browse: the phone keeps its folders shut until
+				// all-files access, which is a switch only the user can flip.
+				ui.Text(c, T("A phone keeps its folders shut until you allow “All files access” for this app in the system settings: Settings › Apps › MyGo Music › Permissions › All files access. Adding songs one by one needs no access at all.")).
+					FontSize(12.5).TextColor(p.muted).LineHeight(1.5).Margin(0, 4, 4, 4)
+			}
 			for _, e := range d.dirs {
 				row := ui.ButtonBase(c.Key("pick-" + e.path)).Height(40).PaddingX(12).Radius(8).AlignItems(ui.Center).Gap(10).FocusRing(false)
 				bg := ui.Transparent
@@ -253,29 +259,46 @@ func (a *app) folderPickerDialog(c *ui.Context) {
 			}
 		})
 
-		ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
-			if d.path != "" && pillButton(c.Key("pick-up"), nil, T("Up"), p.hover.Over(p.bg), p.text).Clicked() {
-				// The phone's roots are where up ends: /storage, which holds
-				// the volumes, is as high as the picker goes.
-				parent := filepath.Dir(d.path)
-				if parent == d.path || parent == string(filepath.Separator) || parent == "/storage" || parent == "/storage/emulated" {
-					parent = ""
+		ui.Column(c).Gap(8).Children(func() {
+			ui.Row(c).Gap(8).Justify(ui.SpaceBetween).Children(func() {
+				if d.path != "" {
+					if pillButton(c.Key("pick-up"), nil, T("Up"), p.hover.Over(p.bg), p.text).Clicked() {
+						// The phone's roots are where up ends: /storage, which
+						// holds the volumes, is as high as the picker goes.
+						parent := filepath.Dir(d.path)
+						if parent == d.path || parent == string(filepath.Separator) || parent == "/storage" || parent == "/storage/emulated" {
+							parent = ""
+						}
+						a.loadPickDir(parent)
+					}
 				}
-				a.loadPickDir(parent)
-			}
-			if pillButton(c.Key("pick-scan"), nil, T("Scan for Music"), p.hover.Over(p.bg), p.text).Clicked() {
-				a.scanPhoneFolders()
-			}
-			add := pillButton(c.Key("pick-add"), nil, T("Add This Folder"), p.accent, p.onAccent)
-			if d.path == "" || d.busy {
-				add.Disabled(true).Opacity(0.5)
-			}
-			if add.Clicked() {
-				a.addPickDir()
-			}
-			if pillButton(c.Key("pick-cancel"), nil, T("Cancel"), p.hover.Over(p.bg), p.text).Clicked() {
-				d.open, d.got = false, nil
-			}
+				if pillButton(c.Key("pick-scan"), nil, T("Scan for Music"), p.hover.Over(p.bg), p.text).Clicked() {
+					a.scanPhoneFolders()
+				}
+				// What a phone's picker hands over are copies, which the app
+				// keeps in its own storage: no folder access asked for.
+				if pillButton(c.Key("pick-files"), nil, T("Choose Music Files"), p.hover.Over(p.bg), p.text).Clicked() {
+					got := d.got
+					importMusicFiles(a, func(paths []string) {
+						a.picking.open, a.picking.got = false, nil
+						if got != nil {
+							got(paths)
+						}
+					})
+				}
+			})
+			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+				add := pillButton(c.Key("pick-add"), nil, T("Add This Folder"), p.accent, p.onAccent)
+				if d.path == "" || d.busy {
+					add.Disabled(true).Opacity(0.5)
+				}
+				if add.Clicked() {
+					a.addPickDir()
+				}
+				if pillButton(c.Key("pick-cancel"), nil, T("Cancel"), p.hover.Over(p.bg), p.text).Clicked() {
+					d.open, d.got = false, nil
+				}
+			})
 		})
 	})
 }

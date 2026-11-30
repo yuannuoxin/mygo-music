@@ -525,7 +525,7 @@ func (a *app) installMenu(c *ui.Context, p palette) {
 		}
 		m.Separator()
 		if m.Item(T("Show Plugins Folder")).Chosen() {
-			revealFolder(pluginsDir())
+			a.revealFolder(pluginsDir())
 		}
 	})
 }
@@ -684,7 +684,7 @@ func (a *app) pluginMenu(c *ui.Context, lib *library, p palette) {
 			}
 		}
 		if m.Item(T("Show Folder")).Chosen() {
-			revealFolder(plug.Dir())
+			a.revealFolder(plug.Dir())
 		}
 		m.Separator()
 		last := len(a.libs) == 1 && a.libs[0] == lib

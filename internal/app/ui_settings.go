@@ -566,10 +566,15 @@ func (a *app) anyCan(what string) bool {
 	return false
 }
 
-// revealFolder shows a folder in the file manager, making it if need be;
-// tests replace it.
-var revealFolder = func(dir string) {
+// revealFolder shows a folder in the file manager, making it if need be. A
+// phone has none to open, and handing a folder to the system's share sheet
+// shares a folder it cannot send: it says where the folder is instead.
+func (a *app) revealFolder(dir string) {
 	os.MkdirAll(dir, 0o755)
+	if runtime.GOOS == "android" {
+		a.toast = Tf("Files are in %s", dir)
+		return
+	}
 	mygo.Shell.OpenPath(dir)
 }
 
