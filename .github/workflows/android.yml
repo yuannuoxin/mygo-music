@@ -88,14 +88,16 @@ jobs:
 
       - name: List output
         run: |
-          ls -la dist/android/ || true
-          find dist -maxdepth 3 -type f | sort || true
+          ls -la build/android/ || true
+          find build -maxdepth 3 -type f | sort || true
 
       - uses: actions/upload-artifact@v4
         with:
           name: mygo-music-android
           path: |
-            dist/android/*.apk
-            dist/android/*.aab
+            build/android/*.apk
+            build/android/*.aab
           if-no-files-found: error
           retention-days: 14
+
+
