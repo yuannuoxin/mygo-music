@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 	"time"
 
@@ -18,8 +19,11 @@ const pagePad = 40
 // columns returns how many cards of at least min DIPs fit across the page.
 func (a *app) columns(c *ui.Context, min float32) int {
 	w, _ := c.Size()
-	inner := w - sidebarWidth - 2*pagePad
-	return max(2, int((inner+20)/(min+20)))
+	inner := w - 2*a.pad()
+	if !a.compact {
+		inner -= sidebarWidth
+	}
+	return max(1, int((inner+20)/(min+20)))
 }
 
 func (a *app) heading(c *ui.Context, title, sub string) {
@@ -67,7 +71,7 @@ func (a *app) homePage(c *ui.Context) {
 		return
 	}
 	top, bottom := a.insets(c)
-	ui.Scroll(c.Key(a.route)).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, pagePad-12, bottom+48, pagePad-12).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
+	ui.Scroll(c.Key(a.route)).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, a.pad()-12, bottom+48, a.pad()-12).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
 		a.startMark(c)
 		defer a.endMark(c)
 		ui.Box(c).PaddingX(12).Children(func() { a.homeHello(c, now) })
@@ -96,9 +100,33 @@ func (a *app) homePage(c *ui.Context) {
 	})
 }
 
+// folderAlertDialog says why a phone found nothing to read, in an alert
+// rather than a toast, which goes before the steps can be read off it.
+func (a *app) folderAlertDialog(c *ui.Context) {
+	if a.folderAlert == "" {
+		return
+	}
+	ui.AlertDialog(c, &a.folderAlertOpen, T("Can’t read your music"), a.folderAlert, T("OK"))
+	if !a.folderAlertOpen {
+		a.folderAlert = ""
+	}
+}
+
 // pickFolders asks the listener for folders with a native dialog, on a
-// goroutine, for it blocks; tests replace it.
+// goroutine, for it blocks; tests replace it. A phone has no dialog to pick
+// a folder of another app's, so its public folders are what it reads, and
+// what the system lets the app read at all comes first.
 var pickFolders = func(a *app, got func([]string)) {
+	if runtime.GOOS == "android" {
+		dirs, err := mobileMusicFolders()
+		if err != nil {
+			a.folderAlert = T("Android only lets this app read these folders once you allow “All files access” for it in Settings. Add a music folder again after that.") + " " + T("No readable music folder was found.")
+			a.folderAlertOpen = true
+			return
+		}
+		got(dirs)
+		return
+	}
 	go func() {
 		paths, err := mygoOpenFolders(a)
 		if err == nil && len(paths) > 0 {
@@ -460,7 +488,7 @@ func (a *app) trackRows(c *ui.Context, tracks []music.Track, covers bool, header
 			return
 		}
 		a.trackRow(c, tracks, i-1, covers, pid)
-	}).Grow(1).Padding(top+pageGap, pagePad-12, bottom+32, pagePad-12).ScrollbarInsets(top, 0, bottom, 0)
+	}).Grow(1).Padding(top+pageGap, a.pad()-12, bottom+32, a.pad()-12).ScrollbarInsets(top, 0, bottom, 0)
 }
 
 // sameTrack reports whether two tracks are one: IDs are their source's.

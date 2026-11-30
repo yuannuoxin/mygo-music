@@ -363,9 +363,82 @@ func (a *app) transport(c *ui.Context, color, dim, on ui.Color, size float32) {
 	})
 }
 
+// playerBarCompact is the player along the foot of a phone's pages: the
+// progress over a row of what plays and its controls, without the volume,
+// the lyrics and the queue that a wide window has room for.
+func (a *app) playerBarCompact(c *ui.Context) {
+	p := a.pal
+	pl := a.pl
+	tr := pl.Current()
+	a.tickTimes(c)
+	h := a.barHeight(c)
+	edge := ui.Box(c.Key("bottom-edge")).Absolute().Left(0).Right(0).Bottom(0).Height(h).
+		Material(glass.ScrollEdge{Hard: true, Bottom: true, Background: p.bg})
+	edge.Opacity(edgeShown(edge, a.underBottom))
+	ui.Box(c.Key("player-compact")).Absolute().Left(0).Right(0).Bottom(0).Height(h).Background(p.bg).Children(func() {
+		ui.Column(c).Fill().Padding(0, 14, 8, 14).Gap(0).Children(func() {
+			a.scrubber(c.Key("bar-scrub"), &a.barScrub, p.press, p.text.Alpha(0.75), 12, p.accent)
+			ui.Row(c).Grow(1).Gap(10).AlignItems(ui.Center).Children(func() {
+				if tr == nil {
+					ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+						ui.Box(c).Size(40, 40).Radius(8).Background(p.hover).Center().Children(func() {
+							ui.Icon(c, iconNote).Size(16, 16).TextColor(p.faint)
+						})
+						ui.Text(c, T("Not Playing")).FontSize(13).TextColor(p.muted)
+					})
+					return
+				}
+				info := ui.ButtonBase(c.Key("info")).Gap(10).AlignItems(ui.Center).FocusRing(false).Shrink(1).MinWidth(0).Label(T("Open Now Playing"))
+				info.Children(func() {
+					mini := ui.Box(c.Key("mini-cover")).Size(40, 40).Shrink(0)
+					if b := mini.LayoutBounds(); b.W > 0 {
+						a.npFrom = b
+					}
+					if a.npT > 0 && !a.npStill {
+						mini.Opacity(0)
+					}
+					mini.Children(func() { a.cover(c, tr.Album.ImageURL, 120, 40, npFromRadius).Shadow(0, 2, 8, 0, p.cardShade) })
+					ui.Column(c).Shrink(1).MinWidth(0).Gap(2).Children(func() {
+						ui.Text(c, tr.Name).FontSize(14).FontWeight(600).SingleLine()
+						var sub string
+						color := p.muted
+						switch {
+						case pl.Loading():
+							sub = T("Buffering…")
+						case pl.Err() != "":
+							sub, color = pl.Err(), p.accent
+						}
+						if sub == "" {
+							a.artistLinks(c, tr, p.muted, p.text).FontSize(12).SingleLine()
+						} else {
+							ui.Text(c, sub).FontSize(12).TextColor(color).SingleLine()
+						}
+					})
+				})
+				if info.Clicked() {
+					a.nowPlaying = true
+				}
+				if iconButton(c.Key("prev"), iconPrev, 16, p.text, T("Previous")).Clicked() {
+					pl.Prev()
+				}
+				if playButton(c.Key("play"), pl.Playing(), 22, p.text).Clicked() {
+					pl.TogglePlay()
+				}
+				if iconButton(c.Key("next"), iconNext, 16, p.text, T("Next")).Clicked() {
+					pl.Next()
+				}
+			})
+		})
+	})
+}
+
 // playerBar runs along the foot of the content: what plays, its controls
 // and its progress, and the volume.
 func (a *app) playerBar(c *ui.Context) {
+	if a.compact {
+		a.playerBarCompact(c)
+		return
+	}
 	p := a.pal
 	pl := a.pl
 	tr := pl.Current()

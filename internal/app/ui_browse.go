@@ -218,7 +218,7 @@ func (a *app) browseRows(c *ui.Context, page *music.Browse, pageID string, heade
 		default:
 			a.cardRow(c, sec, r, cols)
 		}
-	}).Grow(1).Padding(top+pageGap, pagePad-12, bottom+32, pagePad-12).ScrollbarInsets(top, 0, bottom, 0)
+	}).Grow(1).Padding(top+pageGap, a.pad()-12, bottom+32, a.pad()-12).ScrollbarInsets(top, 0, bottom, 0)
 }
 
 // browseTitle is a section's title, with a way to all of it if there's more.

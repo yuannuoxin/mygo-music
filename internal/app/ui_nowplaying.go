@@ -337,6 +337,11 @@ func (a *app) nowPlayingBody(c *ui.Context, tr *music.Track, art *artwork, accen
 			return
 		}
 
+		if a.compact {
+			a.nowPlayingCompact(c, tr, art, accent, w, h)
+			return
+		}
+
 		side := float32(math.Min(float64(w)*0.36, 440))
 		// The cover leaves room above it for the tabs, starting as far
 		// under them as the wall's song does.
@@ -424,6 +429,82 @@ func (a *app) nowPlayingBody(c *ui.Context, tr *music.Track, art *artwork, accen
 
 // npMaxWidth is how wide the cover and the pane beside it go, at most.
 const npMaxWidth = 1280
+
+// nowPlayingCompact is Now Playing on a phone: a column, the cover over
+// what plays and its controls, and the pane under them, as a phone's
+// player shows it. A phone has no pointer to reveal the close button,
+// the tabs, and no room beside the cover for the pane.
+func (a *app) nowPlayingCompact(c *ui.Context, tr *music.Track, art *artwork, accent ui.Color, w, h float32) {
+	pl := a.pl
+	top := topBar(c)
+	if a.npPane == paneStage {
+		a.npRise(ui.Row(c).Height(top).Justify(ui.Center).AlignItems(ui.Center), 0).Children(func() {
+			if iconButton(c.Key("close"), iconDown, 20, white.Alpha(0.7), T("Close")).Clicked() {
+				a.nowPlaying = false
+			}
+		})
+		a.stage(c, tr, accent)
+		a.stageBar(c, tr, art, accent)
+		return
+	}
+	if a.npPane == paneWall {
+		a.wallPane(c, tr, art, accent, w, h, true)
+		return
+	}
+	// The strip along the top: the chevron that closes the view, and the
+	// tabs, which stay put going from one pane to another.
+	a.npRise(ui.Row(c).Height(top).Justify(ui.Center).AlignItems(ui.Center), 0).Children(func() {
+		if iconButton(c.Key("close"), iconDown, 20, white.Alpha(0.7), T("Close")).Clicked() {
+			a.nowPlaying = false
+		}
+	})
+	a.npRise(ui.Row(c.Key("tabs")).Absolute().Top(top).Left(14).Height(npTabsHeight).Gap(6).
+		AlignItems(ui.Center), 0).Children(func() { a.paneTabs(c) })
+	coverSize := min(w-32, min(h*0.34, 240))
+	a.npRise(ui.Column(c).Fill().Padding(top+npTabsHeight+8, 16, 12, 16).Gap(8).AlignItems(ui.Stretch), 1).Children(func() {
+		ui.Box(c.Key("cover-morph")).Size(coverSize, coverSize).AlignSelf(ui.Center).Children(func() {
+			a.npCover(c, tr, art, coverSize)
+		})
+		a.npRise(ui.Row(c).Gap(8).AlignItems(ui.Center).Margin(14, 0, 4, 0), 1).Children(func() {
+			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(3).Children(func() {
+				if r := pl.Radio(); r != "" {
+					a.radioChip(c, r)
+				}
+				ui.Text(c, tr.Name).FontSize(19).FontWeight(700).LetterSpacing(-0.3).SingleLine()
+				a.artistLinks(c, tr, white.Alpha(0.6), white, true).FontSize(14).SingleLine()
+			})
+			a.likeButton(c.Key("like"), tr, 20, white.Alpha(0.7))
+			a.songMenu(c.Key("more"), tr, 20, white.Alpha(0.7)).Margin(0, -6, 0, 0)
+		})
+		a.npRise(a.scrubber(c.Key("np-scrub"), &a.npScrub, white.Alpha(0.18), white.Alpha(0.9), 14, accent.Mix(white, 0.35)), 2)
+		a.npRise(ui.Row(c).Height(16).AlignItems(ui.Center), 2).Children(func() {
+			ui.Text(c, clock(pl.Position())).FontSize(11).FontFeatures("tnum").TextColor(white.Alpha(0.5))
+			ui.Spacer(c)
+			status := "-" + clock(pl.Duration()-pl.Position())
+			if pl.Loading() {
+				status = T("Buffering…")
+			}
+			ui.Text(c, status).FontSize(11).FontFeatures("tnum").TextColor(white.Alpha(0.5))
+		})
+		a.npRise(ui.Box(c).Margin(6, 0, 6, 0), 3).Children(func() {
+			a.transport(c, white, white.Alpha(0.45), accent, 24)
+		})
+		ui.Column(c.Key("pane")).Grow(1).AlignItems(ui.Stretch).Children(func() {
+			switch a.npPane {
+			case paneLyrics:
+				a.lyricsPane(c, tr, h)
+			case paneComments:
+				a.commentsPane(c, tr)
+			case paneShow:
+				a.showPane(c, tr)
+			case paneCaptions:
+				a.captionsPane(c, tr, h)
+			default:
+				a.queuePane(c)
+			}
+		})
+	})
+}
 
 // npSideX is how far in from the sides of a view w wide the cover and the
 // pane beside it are: in a wide window they keep together in the middle,

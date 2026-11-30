@@ -119,7 +119,7 @@ func (a *app) pluginsPage(c *ui.Context) {
 	p := a.pal
 	top, bottom := a.insets(c)
 	// Keyed by the page, not its tab, for the tabs' capsule to slide over.
-	ui.Scroll(c.Key("plugins")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, pagePad, bottom+48, pagePad).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
+	ui.Scroll(c.Key("plugins")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, a.pad(), bottom+48, a.pad()).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
 		a.startMark(c)
 		defer a.endMark(c)
 		ui.Row(c).AlignItems(ui.Center).Gap(12).Margin(0, 0, 18, 0).Children(func() {
@@ -483,7 +483,7 @@ func boolTo(on bool) float32 {
 // settingColumns is how many of a plugin's settings fit side by side in its card.
 func (a *app) settingColumns(c *ui.Context) int {
 	w, _ := c.Size()
-	inner := w - sidebarWidth - 2*pagePad - (16 + pluginTileSize + 12) - 16
+	inner := w - a.sidebarW() - 2*a.pad() - (16 + pluginTileSize + 12) - 16
 	if inner >= 2*320+24 {
 		return 2
 	}

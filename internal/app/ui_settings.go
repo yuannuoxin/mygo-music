@@ -158,14 +158,32 @@ func (a *app) settingsView(c *ui.Context) {
 		}
 	}
 	query := strings.ToLower(strings.TrimSpace(a.settingsQuery))
+	w, _ := c.Size()
+	// Under the window buttons where they sit over the sidebar. Where nothing
+	// takes the press, it moves the window, as the title bar it reaches into would.
+	top := float32(14)
+	if c.TitleBar().Left > 0 {
+		top = topBar(c) + 4
+	}
+
+	if w < compactWidth {
+		// A phone: the pages of the settings cannot sit beside them, so they
+		// scroll along the top instead.
+		ui.Column(c).Fill().Children(func() {
+			ui.Column(c).Padding(top, 14, 8, 14).Gap(8).Children(func() {
+				a.settingsSearch(c, p)
+				ui.ScrollHorizontal(c.Key("settings-tabs")).Height(34).Gap(4).Children(func() {
+					for _, sec := range sections {
+						a.settingsTab(c, p, sec, query == "" && sec.id == current.id)
+					}
+				})
+			})
+			a.settingsContent(c, p, current, query, 8, 16)
+		})
+		return
+	}
 
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-		// Under the window buttons where they sit over the sidebar. Where nothing
-		// takes the press, it moves the window, as the title bar it reaches into would.
-		top := float32(14)
-		if c.TitleBar().Left > 0 {
-			top = topBar(c) + 4
-		}
 		ui.Column(c).Width(settingsSidebarWidth).Shrink(0).Padding(top, 12, 14, 12).Gap(2).Background(p.sidebar).DragWindow().Children(func() {
 			a.settingsSearch(c, p)
 			for _, sec := range sections {
@@ -175,45 +193,73 @@ func (a *app) settingsView(c *ui.Context) {
 		ui.Box(c).Width(1).Shrink(0).Background(p.hairline)
 		// The page's title is in the header, the strip the window buttons leave. What
 		// scrolls goes under a hard edge there, showing only once there's something under it.
-		pad := max(24, topBar(c)+6)
-		ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-			ui.Scroll(c.Key(current.id+"\x00"+query)).Fill().Padding(pad, 28, 32, 28).Gap(8).Children(func() {
-				mark := ui.Box(c.Key("start-mark")).Height(0).Bounds()
-				if mark.W > 0 {
-					a.settingsUnderTop = mark.Y < pad-0.5
-				}
-				if query == "" {
-					a.settingsGroup(c, p, current, "", "")
-					return
-				}
-				found := false
-				for _, sec := range sections {
-					if a.settingsFinds(sec, query) {
-						found = true
-						a.settingsGroup(c, p, sec, sec.title, query)
-					}
-				}
-				if !found {
-					ui.Text(c, T("No settings found")).FontSize(13.5).TextColor(p.muted).Margin(8, 4, 0, 4)
-				}
-			})
-			edge := ui.Box(c.Key("top-edge")).Absolute().Top(0).Left(0).Right(0).Height(topBar(c)).DragWindow().
-				Material(glass.ScrollEdge{Hard: true, Background: p.bg})
-			title := current.title
-			if query != "" {
-				title = T("Search Results")
-			}
-			// The + keeps clear of the window buttons where they sit at the
-			// right (Linux, Windows).
-			right := max(32, c.TitleBar().Right+12)
-			header := ui.Row(c.Key("header")).Absolute().Top(0).Left(0).Right(0).Height(topBar(c)).Padding(0, right, 0, 32).AlignItems(ui.Center).DragWindow()
-			header.Children(func() {
-				ui.Text(c, title).FontSize(15).FontWeight(700).SingleLine().Shrink(1).MinWidth(0)
-			})
-			// The pointer over it brings the edge up too, as AppKit's does.
-			edge.Opacity(edgeShown(edge, a.settingsUnderTop || header.Hovered()))
-		})
+		a.settingsContent(c, p, current, query, max(24, topBar(c)+6), 28)
 	})
+}
+
+// settingsContent is the page of the settings chosen: what scrolls, under
+// the title in the header.
+func (a *app) settingsContent(c *ui.Context, p palette, current settingsSection, query string, pad, sidePad float32) {
+	ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+		ui.Scroll(c.Key(current.id+"\x00"+query)).Fill().Padding(pad, sidePad, 32, sidePad).Gap(8).Children(func() {
+			mark := ui.Box(c.Key("start-mark")).Height(0).Bounds()
+			if mark.W > 0 {
+				a.settingsUnderTop = mark.Y < pad-0.5
+			}
+			if query == "" {
+				a.settingsGroup(c, p, current, "", "")
+				return
+			}
+			found := false
+			for _, sec := range a.settingsSections(c, p) {
+				if a.settingsFinds(sec, query) {
+					found = true
+					a.settingsGroup(c, p, sec, sec.title, query)
+				}
+			}
+			if !found {
+				ui.Text(c, T("No settings found")).FontSize(13.5).TextColor(p.muted).Margin(8, 4, 0, 4)
+			}
+		})
+		edge := ui.Box(c.Key("top-edge")).Absolute().Top(0).Left(0).Right(0).Height(topBar(c)).DragWindow().
+			Material(glass.ScrollEdge{Hard: true, Background: p.bg})
+		title := current.title
+		if query != "" {
+			title = T("Search Results")
+		}
+		// The + keeps clear of the window buttons where they sit at the
+		// right (Linux, Windows).
+		right := max(32, c.TitleBar().Right+12)
+		header := ui.Row(c.Key("header")).Absolute().Top(0).Left(0).Right(0).Height(topBar(c)).Padding(0, right, 0, 32).AlignItems(ui.Center).DragWindow()
+		header.Children(func() {
+			ui.Text(c, title).FontSize(15).FontWeight(700).SingleLine().Shrink(1).MinWidth(0)
+		})
+		// The pointer over it brings the edge up too, as AppKit's does.
+		edge.Opacity(edgeShown(edge, a.settingsUnderTop || header.Hovered()))
+	})
+}
+
+// settingsTab is a page of the settings along the top on a phone.
+func (a *app) settingsTab(c *ui.Context, p palette, sec settingsSection, selected bool) {
+	b := ui.ButtonBase(c.Key("tab-" + sec.id)).Height(32).PaddingX(12).Radius(8).AlignItems(ui.Center).Justify(ui.Center).
+		FocusRing(false).Label(sec.title)
+	bg := ui.Transparent
+	switch {
+	case selected:
+		bg = p.press
+	case b.Hovered():
+		bg = p.hover
+	}
+	color := p.text
+	if selected {
+		color = p.accent
+	}
+	b.Background(bg).Children(func() {
+		ui.Text(c, sec.title).FontSize(13).FontWeight(500).TextColor(color)
+	})
+	if b.Clicked() {
+		a.settingsPage = sec.id
+	}
 }
 
 // settingsSidebarWidth is the width of the list of the settings' pages.

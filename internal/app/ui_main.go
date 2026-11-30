@@ -12,6 +12,14 @@ import (
 
 const sidebarWidth = 232
 
+// compactWidth is how narrow the window goes before the sidebar slides over
+// the page instead of sitting beside it: a phone's screen is narrower still,
+// while a tall portrait window keeps the cover and the pane side by side.
+const compactWidth = 520
+
+// drawerWidth is how wide the sidebar slides in on a phone.
+const drawerWidth = 288
+
 func (a *app) view(c *ui.Context) {
 	t := *c.Theme()
 	a.pal = paletteFor(&t)
@@ -45,6 +53,11 @@ func (a *app) view(c *ui.Context) {
 		c.OnShortcut(0, ui.KeySpace, a.pl.TogglePlay)
 	}
 	npOpen, npSettled := a.npState(c)
+	if w, _ := c.Size(); w < compactWidth {
+		a.compact = true
+	} else {
+		a.compact, a.drawer = false, false
+	}
 	root.Children(func() {
 		page := ui.Row(c).Fill().AlignItems(ui.Stretch)
 		page.Children(func() {
@@ -55,11 +68,13 @@ func (a *app) view(c *ui.Context) {
 				// trackList), so it shows again as it was.
 				return
 			}
-			side := ui.Column(c).Width(sidebarWidth)
-			if !c.Vibrancy() {
-				side.Background(p.sidebar)
+			if !a.compact {
+				side := ui.Column(c).Width(sidebarWidth)
+				if !c.Vibrancy() {
+					side.Background(p.sidebar)
+				}
+				side.Children(func() { a.sidebar(c) })
 			}
-			side.Children(func() { a.sidebar(c) })
 			// Keyed, so that a popover of the sidebar opening or closing
 			// keeps what the page and its bars hold, their edges' fades.
 			ui.Box(c.Key("main")).Grow(1).Background(p.bg).Children(func() {
@@ -70,12 +85,16 @@ func (a *app) view(c *ui.Context) {
 				a.playerBar(c)
 			})
 		})
+		if a.compact && a.drawer && !(npOpen && npSettled) {
+			a.drawerLayer(c)
+		}
 		a.nowPlayingLayer(c, npOpen, npSettled)
 	})
 	a.signInDialog(c, a.pal)
 	a.installDialog(c, a.pal)
 	a.playlistNameDialog(c)
 	a.deletePlaylistDialog(c)
+	a.folderAlertDialog(c)
 	if a.toast != "" {
 		c.Toast(a.toast)
 		a.toast = ""
@@ -216,6 +235,22 @@ func (a *app) goForward() {
 	a.show(r)
 }
 
+// drawerLayer slides the sidebar over the page on a phone, opened by the
+// button in the strip along the top; a tap outside it puts it away.
+func (a *app) drawerLayer(c *ui.Context) {
+	p := a.pal
+	scrim := ui.Box(c.Key("drawer-scrim")).Absolute().Top(0).Left(0).Right(0).Bottom(0).
+		Background(ui.RGBA(0, 0, 0, 0.5))
+	if scrim.Clicked() {
+		a.drawer = false
+	}
+	w, _ := c.Size()
+	panel := ui.Column(c.Key("drawer")).Absolute().Top(0).Left(0).Bottom(0).
+		Width(min(drawerWidth, w-56)).Background(p.sidebar).
+		Shadow(0, 2, 24, 0, ui.RGBA(0, 0, 0, 0.4))
+	panel.Children(func() { a.sidebar(c) })
+}
+
 func (a *app) sidebar(c *ui.Context) {
 	// Under the window buttons where they sit over the sidebar, as the
 	// traffic lights do; elsewhere, as close to the top as to the sides.
@@ -271,6 +306,7 @@ func (a *app) navItem(c *ui.Context, icon *ui.SVG, label string, r route) {
 		ui.Text(c, label).FontSize(13.5).FontWeight(500).TextColor(p.text)
 	})
 	if b.Clicked() {
+		a.drawer = false
 		a.open(r)
 	}
 }
@@ -288,6 +324,10 @@ func (a *app) clearSearch() {
 // playerBarHeight is the height of the player along the foot of the pages.
 const playerBarHeight = 84
 
+// compactBarHeight is its height on a phone: the progress and one row of
+// controls, with no room for what only a wide window shows.
+const compactBarHeight = 72
+
 // pageGap is the room between the bar over a page and its content.
 const pageGap = 12
 
@@ -299,7 +339,32 @@ func (a *app) insets(c *ui.Context) (top, bottom float32) {
 		// The edge reaches a little below the traffic lights' strip.
 		top += topEdgePad
 	}
-	return top, playerBarHeight
+	return top, a.barHeight(c)
+}
+
+// barHeight is how tall the player along the foot is.
+func (a *app) barHeight(c *ui.Context) float32 {
+	if a.compact {
+		return compactBarHeight
+	}
+	return playerBarHeight
+}
+
+// pad is the room a page leaves beside its content: on a phone, less of it.
+func (a *app) pad() float32 {
+	if a.compact {
+		return 16
+	}
+	return pagePad
+}
+
+// sidebarW is the room the sidebar takes beside the page, less on a phone,
+// where it slides over the page rather than beside it.
+func (a *app) sidebarW() float32 {
+	if a.compact {
+		return 0
+	}
+	return sidebarWidth
 }
 
 // topEdgePad is the room the edge over a page leaves below the strip, on
@@ -366,8 +431,19 @@ func (a *app) pageTop(c *ui.Context) {
 		Material(glass.ScrollEdge{Hard: true, Background: a.pal.bg})
 	// The pointer over it brings the edge up too, as AppKit's does.
 	edge.Opacity(edgeShown(edge, a.underTop || edge.Hovered()))
+	// On a phone the sidebar is under this button, rather than beside the
+	// page, and the back button follows it.
+	left := float32(20)
+	if a.compact {
+		ui.Row(c).Absolute().Top(0).Left(10).Height(topBar(c)).AlignItems(ui.Center).Children(func() {
+			if iconButton(c.Key("menu"), iconMenu, 20, a.pal.text, T("Menu")).Clicked() {
+				a.drawer = !a.drawer
+			}
+		})
+		left = 48
+	}
 	if len(a.history) > 0 || len(a.forward) > 0 {
-		ui.Row(c).Absolute().Top(0).Left(20).Height(topBar(c)).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Absolute().Top(0).Left(left).Height(topBar(c)).AlignItems(ui.Center).Children(func() {
 			back := iconButton(c.Key("back"), iconBack, 18, a.pal.muted, T("Back")).Disabled(len(a.history) == 0)
 			if len(a.history) == 0 {
 				back.Opacity(0.35)

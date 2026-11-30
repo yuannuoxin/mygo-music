@@ -73,6 +73,12 @@ type app struct {
 
 	wasBehind bool // the window wasn't at the front as last built
 
+	// compact is set while the window is a phone's, too narrow for the
+	// sidebar to sit beside the page: the sidebar slides over it instead,
+	// from drawer, and the bars take less room.
+	compact bool
+	drawer  bool
+
 	captions  captionState    // the episode playing's captions, and the model they take
 	installer pluginInstaller // installing and updating plugins
 	community communityState  // the plugins others made, for the Plugins page
@@ -92,16 +98,18 @@ type app struct {
 	// signInOver is the window the sign-in dialog is in, for a sign-in page
 	// to open over: the settings window's, if asked there. Set on the main
 	// thread, read on the plugin's.
-	signInOver     *atomic.Pointer[mygo.Window]
-	naming         nameDialog                   // the name of a playlist asked for
-	deleting       deleteDialog                 // whether to delete a playlist, asked
-	toast          string                       // a message to show once
-	dailySpin      spinState                    // the record on the feature card
-	dailyBars      barState                     // the bars on its play button
-	settingText    map[string]*string           // the settings of sources, as being typed
-	settingEdits   map[string]*settingEdit      // pending typed-setting saves, main thread only
-	settingSaves   map[*library]<-chan struct{} // source save order, main thread only
-	settingPending map[string]*settingWrite     // last queued value per source/key
+	signInOver      *atomic.Pointer[mygo.Window]
+	naming          nameDialog   // the name of a playlist asked for
+	deleting        deleteDialog // whether to delete a playlist, asked
+	toast           string       // a message to show once
+	folderAlert     string       // why a phone found no music folder, an alert until read
+	folderAlertOpen bool
+	dailySpin       spinState                    // the record on the feature card
+	dailyBars       barState                     // the bars on its play button
+	settingText     map[string]*string           // the settings of sources, as being typed
+	settingEdits    map[string]*settingEdit      // pending typed-setting saves, main thread only
+	settingSaves    map[*library]<-chan struct{} // source save order, main thread only
+	settingPending  map[string]*settingWrite     // last queued value per source/key
 
 	trackList ui.ListState
 	// Where the page and the sidebar are scrolled, kept while Now Playing

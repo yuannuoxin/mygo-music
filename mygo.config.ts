@@ -5,7 +5,7 @@ export default ({ command }: { command: string }) => ({
   name: "MyGo Music",
   identifier: "dev.egoist.music",
   slug: "mygo-music",
-  version: "0.1.26",
+  version: "0.1.27",
   out: "build",
   urlSchemes: [command === "dev" ? "mygo-music-dev" : "mygo-music"],
   updates: {
@@ -30,6 +30,10 @@ export default ({ command }: { command: string }) => ({
     permissions: [
       "READ_MEDIA_AUDIO",
       "READ_EXTERNAL_STORAGE",
+      // 手机上没有可以读取整个音乐文件夹的“路径”：Android 的分区存储只给
+      // 应用拷贝出来的文件。要像桌面版那样按目录扫描，就得让用户在系统设置里
+      // 给本应用开「所有文件访问权限」。
+      "MANAGE_EXTERNAL_STORAGE",
       "FOREGROUND_SERVICE",
       "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
       "WAKE_LOCK",
@@ -39,3 +43,4 @@ export default ({ command }: { command: string }) => ({
     splash: "#102030",
   },
 });
+
