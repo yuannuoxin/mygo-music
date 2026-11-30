@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       abi:
-        description: "只编一个 ABI（arm64 / arm / amd64），留空编全部"
+        description: "ABI：arm64 / arm / amd64，留空用 arm64（arm 32 位会撞 moejs 的 1<<32 常量溢出）"
         required: false
         default: ""
 
@@ -80,9 +80,11 @@ jobs:
           which adb clang || true
           go tool mygo --help || true
 
+      # 只编 arm64：moejs 的 whatwgurl 里有 `1<<32 - 1`，编 32 位 arm 会
+      # constant overflows int 直接失败；Android 8+ 设备基本都是 arm64。
       - name: Build APK and AAB
         run: |
-          go tool mygo build -platform android${{ inputs.abi }}
+          go tool mygo build -platform "android/${{ inputs.abi || 'arm64' }}"
 
       - name: List output
         run: |
