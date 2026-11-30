@@ -166,6 +166,16 @@ func (a *app) openLink(raw string) {
 		action = u.Opaque + u.Path
 	}
 	if strings.Trim(action, "/") != "install-plugin" {
+		// mygo-music://play?file=…: a song the system opened the app with,
+		// which a phone's copy of it names.
+		if strings.Trim(action, "/") == "play" {
+			if path, ok := songPath(u.Query().Get("file")); ok {
+				a.openSong(path)
+				return
+			}
+			a.post(func() { a.toast = T("That song can't be opened.") })
+			return
+		}
 		log.Printf("unknown link: %s", raw)
 		return
 	}
