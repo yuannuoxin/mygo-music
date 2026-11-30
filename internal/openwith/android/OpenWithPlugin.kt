@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings
 import org.json.JSONObject
 import java.io.File
 
@@ -12,7 +13,32 @@ import java.io.File
 // OpenAudioActivity below, is part of the app.
 class OpenWithPlugin : MyGoPlugin {
     override fun call(method: String, args: JSONObject, reply: PluginReply) {
-        reply.failure(PluginFailure("unsupported", "nothing to call"))
+        when (method) {
+            "all-files-access" -> {
+                openAllFilesAccess()
+                reply.success(null)
+            }
+            else -> reply.failure(PluginFailure("unsupported", "no such method"))
+        }
+    }
+
+    /**
+     * Opens the system's page for the switch that lets the app read the
+     * phone's folders: no app may ask for it, only the listener may allow it.
+     */
+    private fun openAllFilesAccess() {
+        val ctx = PluginHost.activity ?: PluginHost.context
+        val page = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+            .setData(Uri.parse("package:" + ctx.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(page)
+        } catch (e: Exception) {
+            ctx.startActivity(
+                Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
     }
 }
 

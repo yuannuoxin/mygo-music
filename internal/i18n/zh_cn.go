@@ -201,6 +201,12 @@ var zhCN = map[string]string{
 	"No lyrics. Enjoy the music.":         "纯音乐，请欣赏",
 	"No music found":                      "没有找到音乐",
 	"No readable music folder was found.": "没有找到可以直接读取的音乐文件夹。",
+	"Files Folder": "文件目录",
+	"Plugins, songs added from a phone and the cache are kept here: %s": "插件、手机上加进来的歌和播放缓存都放在这里：%s",
+	"Show": "查看",
+	"All Files Access": "所有文件访问权限",
+	"Lets the app read your folders, and keep these files in Download where your file manager shows them": "允许后应用才能读你手机里的音乐文件夹，也会把这些文件放到 Download 里，文件管理器能直接看到",
+	"Open Settings": "打开系统设置",
 	"That song can't be opened.": "这个音频打不开。",
 	"Added %s to the library": "已把「%s」加入曲库。",
 	"No songs were found. Put your music in Download, Music or a folder of it, then scan again.": "没扫到歌：把音乐放到 Download、Music 或其中任意子文件夹里，再点一次扫描。",
@@ -411,6 +417,7 @@ var zhCN = map[string]string{
 	"just now":                                                      "刚刚",
 	"yesterday":                                                     "昨天",
 }
+
 
 
 

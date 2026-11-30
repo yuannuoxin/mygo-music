@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"os"
 	"runtime"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"mygo-music/internal/i18n"
 	"mygo-music/internal/local"
 	"mygo-music/internal/music"
+	"mygo-music/internal/openwith"
 	"mygo-music/internal/plugin"
 )
 
@@ -504,6 +506,20 @@ func (a *app) settingsSections(c *ui.Context, p palette) []settingsSection {
 				a.clearCache()
 			}
 		})
+		row(T("Files Folder"), Tf("Plugins, songs added from a phone and the cache are kept here: %s", storeRoot()), func() {
+			if ui.Button(c.Key("files-folder"), T("Show")).Clicked() {
+				a.revealFolder(storeRoot())
+			}
+		})
+		if runtime.GOOS == "android" && !storeVisible() {
+			// The switch that lets the app read the phone's folders is the
+			// system's: only the listener can flip it, on its own page.
+			row(T("All Files Access"), T("Lets the app read your folders, and keep these files in Download where your file manager shows them"), func() {
+				if ui.Button(c.Key("all-files-access"), T("Open Settings")).Clicked() {
+					a.openAllFilesAccess()
+				}
+			})
+		}
 	})
 
 	if a.captionsShown() && a.anyCan("shows") {
@@ -564,6 +580,16 @@ func (a *app) anyCan(what string) bool {
 		}
 	}
 	return false
+}
+
+// openAllFilesAccess opens the system's page for the switch that lets the app
+// read the phone's folders, and keep its files in Download.
+func (a *app) openAllFilesAccess() {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := mygo.Native(openwith.ID).Call(ctx, "all-files-access", nil, nil); err != nil {
+		a.toast = err.Error()
+	}
 }
 
 // revealFolder shows a folder in the file manager, making it if need be. A
@@ -734,3 +760,5 @@ func (a *app) saveSetting(lib *library, key, value string, done func(error)) {
 		})
 	}()
 }
+
+
